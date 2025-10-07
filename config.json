@@ -1,4 +1,14 @@
 {
   "version": 1,
-  "deployAliases": {}
+  "deployAliases": {
+    "berillos-smart-wallet": {
+      "networkId": "testnet",
+      "url": "https://api.minascan.io/node/devnet/v1/graphql",
+      "keyPath": "keys/berillos-smart-wallet.json",
+      "feepayerKeyPath": "keys/berillos-smart-wallet-feepayer.json",
+      "feepayerAlias": "berillos-smart-wallet",
+      "fee": "0.1",
+      "smartContract": "SmartWallet"
+    }
+  }
 }

@@ -1,4 +1,4 @@
-# Mina zkApp: Nocturnaldeploy
+# Mina zkApp: Nocturnal-deploy
 
 This template uses TypeScript.
 
