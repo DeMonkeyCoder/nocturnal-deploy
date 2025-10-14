@@ -80,27 +80,32 @@ const sendNormalSquareTx = async () => {
 }
 
 const sendAU = async() => {
-  const now = Mina.getNetworkState().globalSlotSinceGenesis;
-  // TODO: Replace the dummy account update with Square's update method
-  const operation = new ApproveUpdateOperation({
-    update: new AccountUpdate(Types.AccountUpdate.empty().body),
-    nonce: Mina.getAccount(zkAppKey).nonce,
-    expirySlot: now.add(UInt32.from(20)),
-  });
-  const msgHashHex = Ox.Hash.sha256(PAYLOAD);
-  const payload = Secp256r1.Scalar.from(Ox.Bytes.toBigInt(Ox.Bytes.fromHex(msgHashHex)));
-  const signature = EcdsaP256.from(Ox.Signature.fromHex(SIGNATURE));
-  const authentication = new Authentication({
-    payload,
-    signature,
-    publicKey: owner
-  });
-  const txn2 = await Mina.transaction({ sender: deployerAndFeePayer, fee: FEE }, async () => {
-    await smartWallet.validateAndApproveUpdate(authentication, operation);
-  });
-  await txn2.prove();
-  const txState = await txn2.sign([deployerAndFeePayer.key]).send();
-  await txState.wait();
+  const txToProve = await Mina.transaction(undefined, async () => {
+    await zkAppInstance.update(Field(9));
+  })
+  const txWithAUs = await txToProve.prove();
+  for (const AU of txWithAUs.transaction.accountUpdates) {
+    const now = Mina.getNetworkState().globalSlotSinceGenesis;
+    const operation = new ApproveUpdateOperation({
+      update: AU,
+      nonce: Mina.getAccount(zkAppKey).nonce,
+      expirySlot: now.add(UInt32.from(20)),
+    });
+    const msgHashHex = Ox.Hash.sha256(PAYLOAD);
+    const payload = Secp256r1.Scalar.from(Ox.Bytes.toBigInt(Ox.Bytes.fromHex(msgHashHex)));
+    const signature = EcdsaP256.from(Ox.Signature.fromHex(SIGNATURE));
+    const authentication = new Authentication({
+      payload,
+      signature,
+      publicKey: owner
+    });
+    const txn2 = await Mina.transaction({ sender: deployerAndFeePayer, fee: FEE }, async () => {
+      await smartWallet.validateAndApproveUpdate(authentication, operation);
+    });
+    await txn2.prove();
+    const txState = await txn2.sign([deployerAndFeePayer.key]).send();
+    await txState.wait();
+  }
   const num2 = zkAppInstance.num.get();
   console.log('state after txn2:', num2.toString());
 }
@@ -110,5 +115,5 @@ await deploySquare()
 // get the initial state of Square after deployment
 const num0 = zkAppInstance.num.get();
 console.log('state after init:', num0.toString());
-await sendNormalSquareTx()
+// await sendNormalSquareTx()
 await sendAU()
